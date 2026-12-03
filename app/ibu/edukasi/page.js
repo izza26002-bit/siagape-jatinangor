@@ -44,7 +44,7 @@ const BAB = [
 
 export default function EdukasiPage() {
   return (
-    <main className="mx-auto max-w-3xl px-5 py-8">
+    <main>
       <Link href="/dashboard/ibu" className="text-sm font-semibold text-[#c2185b]">← Dasbor</Link>
       <h1 className="mt-2 text-2xl font-bold">Edukasi pencegahan preeklampsia</h1>
       <p className="mb-6 text-[#6c5d69]">Ringkasan dari PNPK Hipertensi dalam Kehamilan, Buku KIA 2024, dan artikel Kementerian Kesehatan.</p>

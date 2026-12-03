@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getProfil, getSupabase } from "@/lib/sesi";
 import { BADGE } from "@/lib/triase";
 import SkriningModul from "@/components/SkriningModul";
 
@@ -9,17 +9,17 @@ const KEMBALI = { ibu: "/dashboard/ibu", nakes: "/nakes", rs: "/rs" };
 // Server component bersama untuk /ibu/skrining, /nakes/skrining/[id], dan /rs/skrining/[id].
 // Semua query tunduk pada RLS: hanya data yang berhak dilihat pengguna.
 export default async function SkriningPasien({ pasienId, mode }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const [supabase, me] = await Promise.all([getSupabase(), getProfil()]); // profil sendiri: cache per request
+  if (!me) redirect("/login");
   const kembali = KEMBALI[mode];
 
-  const [{ data: me }, { data: p }, { data: skr }, { data: riwayat }] = await Promise.all([
-    supabase.from("profiles").select("nama").eq("id", user.id).single(),
-    supabase.from("profiles").select("*").eq("id", pasienId).maybeSingle(),
-    supabase.from("skrining_preeklampsia").select("faktor_risiko_sedang,faktor_risiko_tinggi").eq("pasien_id", pasienId).order("created_at", { ascending: false }).limit(1),
-    supabase.from("skrining_preeklampsia").select("id,tanggal_pemeriksaan,usia_kehamilan_minggu,kategori_triase").eq("pasien_id", pasienId).order("created_at", { ascending: false }).limit(5),
+  // Satu query riwayat (5 terakhir) sekaligus dipakai untuk faktor risiko skrining terbaru; profil pasien
+  // tidak di-query ulang bila pasien = pengguna sendiri (mode ibu).
+  const [{ data: pasien }, { data: riwayat }] = await Promise.all([
+    me.id === pasienId ? Promise.resolve({ data: me }) : supabase.from("profiles").select("*").eq("id", pasienId).maybeSingle(),
+    supabase.from("skrining_preeklampsia").select("id,tanggal_pemeriksaan,usia_kehamilan_minggu,kategori_triase,faktor_risiko_sedang,faktor_risiko_tinggi").eq("pasien_id", pasienId).order("created_at", { ascending: false }).limit(5),
   ]);
+  const p = pasien, skr = riwayat;
   if (!p) return <p className="rounded-lg bg-[#fde4e4] p-4 text-[#a4161a]">Pasien tidak ditemukan atau tidak terhubung dengan Anda. <Link href={kembali} className="underline">Kembali</Link></p>;
 
   const tin = skr?.[0]?.faktor_risiko_tinggi || [], sed = skr?.[0]?.faktor_risiko_sedang || [];
@@ -37,7 +37,7 @@ export default async function SkriningPasien({ pasienId, mode }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       <Link href={kembali} className="text-sm font-semibold text-[#c2185b]">← {mode === "ibu" ? "Dasbor" : "Kembali"}</Link>
       <h1 className="mt-2 text-2xl font-bold">{mode === "ibu" ? "Skrining Preeklampsia" : `Skrining: ${p.nama}`}</h1>
       <p className="mb-4 text-sm text-[#6c5d69]">Tiga modul klinis dengan triase tiga warna. Terisi awal dari profil dan skrining sebelumnya; semua kolom dapat dikoreksi.</p>

@@ -8,6 +8,8 @@ const ALLOW = {
   rumah_sakit: ["/rs", "/konsultasi"],
 };
 const PROTECTED = ["/dashboard", "/ibu", "/nakes", "/rs", "/konsultasi"];
+const ROLE_COOKIE = "sp_role"; // sama dengan lib/sesi.js
+const ROLE_TTL = 10 * 60; // detik; perubahan peran oleh admin berlaku paling lambat 10 menit
 const under = (path, base) => path === base || path.startsWith(base + "/");
 
 export async function middleware(request) {
@@ -35,16 +37,39 @@ export async function middleware(request) {
 
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED.some((b) => under(path, b));
-  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return isProtected ? redirect("/login") : res;
+  // getClaims(): menyegarkan sesi bila perlu, lalu memverifikasi JWT secara lokal (tanpa round-trip ke
+  // Supabase Auth bila proyek memakai JWT signing keys). Sebelumnya getUser() selalu memanggil server Auth.
+  let uid = null;
+  if (typeof supabase.auth.getClaims === "function") {
+    const { data } = await supabase.auth.getClaims();
+    uid = data?.claims?.sub ?? null;
+  } else {
+    const { data } = await supabase.auth.getUser();
+    uid = data?.user?.id ?? null;
+  }
 
-  const { data: profil } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  const home = HOME[profil?.role];
+  if (!uid) {
+    if (request.cookies.get(ROLE_COOKIE)) res.cookies.delete(ROLE_COOKIE);
+    return isProtected ? redirect("/login") : res;
+  }
+
+  // Peran disimpan sementara di cookie httpOnly (terikat ke id pengguna) agar tidak query profil di setiap
+  // klik. Ini hanya untuk pengalihan halaman; akses data tetap dijaga RLS di database.
+  let role = null;
+  const [cUid, cRole] = (request.cookies.get(ROLE_COOKIE)?.value || "").split(":");
+  if (cUid === uid && HOME[cRole]) role = cRole;
+  else {
+    const { data: profil } = await supabase.from("profiles").select("role").eq("id", uid).single();
+    role = profil?.role ?? null;
+    if (HOME[role]) res.cookies.set(ROLE_COOKIE, `${uid}:${role}`, { httpOnly: true, sameSite: "lax", path: "/", maxAge: ROLE_TTL, secure: process.env.NODE_ENV === "production" });
+  }
+
+  const home = HOME[role];
   if (!home) return isProtected ? redirect("/login") : res;
 
   if (["/login", "/register", "/dashboard"].includes(path)) return redirect(home);
-  if (isProtected && !ALLOW[profil.role].some((b) => under(path, b))) return redirect(home); // cegah akses halaman peran lain
+  if (isProtected && !ALLOW[role].some((b) => under(path, b))) return redirect(home); // cegah akses halaman peran lain
   return res;
 }
 

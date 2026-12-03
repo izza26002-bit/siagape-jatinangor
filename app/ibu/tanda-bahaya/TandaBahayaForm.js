@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Tombol } from "@/components/tombol";
 
 // Item sesuai kolom "Pemantauan Mingguan" pada Lembar Pemantauan Ibu Hamil, Buku KIA 2024.
 const KIA = [
@@ -91,7 +92,7 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
         <a href={`https://wa.me/${waNomor(nakesUtama.no_wa)}?text=${encodeURIComponent(teks)}`} target="_blank" rel="noopener"
           className="rounded-lg border-2 border-current px-5 py-3 font-bold">WhatsApp {nakesUtama.nama}</a>
       )}
-      {nakesUtama && <button type="button" onClick={kirimPesan} disabled={busy} className="rounded-lg border-2 border-current px-5 py-3 font-bold disabled:opacity-60">Kirim kabar lewat aplikasi</button>}
+      {nakesUtama && <Tombol type="button" gaya="garis" onClick={kirimPesan} busy={busy} teksBusy="Mengirim...">Kirim kabar lewat aplikasi</Tombol>}
     </div>
   );
 
@@ -119,7 +120,7 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
         {minggu >= 4 && minggu <= 42 && <span className="ml-3 text-sm font-semibold">{trimester(+minggu)}</span>}
 
         <h2 className="mb-2 mt-5 text-sm font-semibold">Pelayanan kesehatan (beri ✓ bila sudah)</h2>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2">
           <label className="flex items-center gap-3 rounded-lg border border-[#e4dfe8] bg-white p-3"><input type="checkbox" className="size-5" checked={pk} onChange={(e) => setPk(e.target.checked)} />Pemeriksaan kehamilan (oleh dokter/bidan)</label>
           <label className="flex items-center gap-3 rounded-lg border border-[#e4dfe8] bg-white p-3"><input type="checkbox" className="size-5" checked={kelas} onChange={(e) => setKelas(e.target.checked)} />Kelas ibu hamil</label>
         </div>
@@ -133,7 +134,7 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
         <h2 className="mb-2 mt-5 text-sm font-semibold text-[#a4161a]">Gejala gawat lainnya</h2>
         <div className="space-y-2">{GAWAT.map((it) => Cek(it))}</div>
 
-        <button type="button" onClick={simpan} disabled={busy} className="mt-5 rounded-lg bg-[#241b22] px-6 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Menyimpan..." : "Simpan pantauan minggu ini"}</button>
+        <Tombol type="button" gaya="gelap" ukuran="besar" onClick={simpan} busy={busy} teksBusy="Menyimpan..." className="mt-5">Simpan pantauan minggu ini</Tombol>
         {err && <p role="alert" className="mt-3 text-sm text-[#a4161a]">{err}</p>}
         {info && <p className="mt-3 text-sm text-[#1f7a4d]">{info}</p>}
       </section>

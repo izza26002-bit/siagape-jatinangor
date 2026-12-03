@@ -1,42 +1,27 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getProfil } from "@/lib/sesi";
+import Kepala from "@/components/Kepala";
+import { NavPil } from "@/components/tombol";
 
 const NAV = {
-  ibu_hamil: [["/dashboard/ibu", "Dasbor"], ["/ibu/profil", "Profil"], ["/ibu/skrining", "Skrining"], ["/ibu/tanda-bahaya", "Tanda bahaya"], ["/ibu/edukasi", "Edukasi"], ["/konsultasi", "Konsultasi"]],
+  ibu_hamil: [["/dashboard/ibu", "Beranda"], ["/ibu/skrining", "Skrining"], ["/ibu/tanda-bahaya", "Tanda bahaya"], ["/konsultasi", "Konsultasi"], ["/ibu/edukasi", "Edukasi"]],
   nakes: [["/nakes", "Pasien"], ["/konsultasi", "Konsultasi"]],
   rumah_sakit: [["/rs", "Rujukan masuk"], ["/konsultasi", "Konsultasi"]],
 };
-const LABEL = { ibu_hamil: "Ibu hamil", nakes: "Tenaga kesehatan", rumah_sakit: "Rumah sakit" };
 
-async function logout() {
-  "use server";
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
-
+// Kerangka halaman staf & konsultasi: lebar HP (max-w-md) di tengah layar laptop, penuh di HP.
 export default async function Shell({ children }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: p } = await supabase.from("profiles").select("nama,role").eq("id", user.id).single();
+  const p = await getProfil(); // di-cache per request: halaman di dalamnya memakai hasil yang sama
+  if (!p) redirect("/login");
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-6">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#e4dfe8] pb-4">
-        <div>
-          <p className="text-lg font-bold">SiagaPE</p>
-          <p className="text-sm text-[#6c5d69]">{p?.nama} · {LABEL[p?.role]}</p>
-        </div>
-        <nav className="flex flex-wrap items-center gap-2 text-sm">
-          {(NAV[p?.role] || []).map(([h, l]) => (
-            <Link key={h} href={h} className="rounded-full border border-[#d9c9d3] bg-white px-3 py-1.5 font-semibold">{l}</Link>
-          ))}
-          <form action={logout}><button className="rounded-full border border-[#c2185b] px-3 py-1.5 font-semibold text-[#c2185b]">Keluar</button></form>
+    <div className="mx-auto min-h-dvh w-full max-w-md bg-[#fdf2f6] pb-10 sm:my-4 sm:min-h-0 sm:overflow-hidden sm:rounded-[2rem] sm:shadow-xl sm:shadow-[#c2185b]/10">
+      <Kepala profil={p}>
+        <nav className="relative -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
+          {(NAV[p.role] || []).map(([h, l]) => <NavPil key={h} href={h}>{l}</NavPil>)}
         </nav>
-      </header>
-      {children}
+      </Kepala>
+      <div className="px-4 pt-4">{children}</div>
     </div>
   );
 }

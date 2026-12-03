@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Tombol } from "@/components/tombol";
 import { hitungIMT } from "@/lib/rules";
 
 const inp = "w-full rounded-lg border border-[#d9c9d3] bg-white px-2 py-1.5 text-sm";
@@ -125,7 +126,7 @@ export default function ProfilForm({ userId, awal, kel, faskes }) {
       <section className="rounded-xl border border-[#e4dfe8] bg-white p-4">
         <h2 className="mb-2 rounded bg-[#8a8a8f] px-2 py-1 text-sm font-semibold text-white">Fasilitas Pelayanan Kesehatan</h2>
         <p className="mb-2 text-sm font-semibold">Primer</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           <label className="block text-xs text-[#6c5d69]">Puskesmas Domisili
             <select value={f.puskesmas_domisili_id} onChange={set("puskesmas_domisili_id")} className={inp}><option value="">-</option>
               {faskes.filter((x) => x.tipe === "puskesmas").map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
@@ -135,13 +136,13 @@ export default function ProfilForm({ userId, awal, kel, faskes }) {
           {Baris("No. Reg. Kohort Balita dan Anak Pra-Sekolah", "no_reg_kohort_balita")}
         </div>
         <p className="mb-2 mt-4 text-sm font-semibold">Sekunder</p>
-        <div className="grid gap-3 sm:grid-cols-2">{Baris("No. Catatan Medik RS", "no_catatan_medik_rs")}</div>
+        <div className="grid gap-3">{Baris("No. Catatan Medik RS", "no_catatan_medik_rs")}</div>
       </section>
 
       <section className="rounded-xl border border-[#e4dfe8] bg-white p-4">
         <h2 className="mb-1 font-semibold">Riwayat Singkat Kesehatan Ibu <span className="rounded bg-[#2e9b5a] px-2 py-0.5 text-xs text-white">Diisi oleh Tenaga Kesehatan</span></h2>
         <p className="mb-3 text-xs text-[#6c5d69]">Dapat diisi sementara oleh ibu dan diverifikasi tenaga kesehatan saat kontrol.</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3">
           <label className="block text-xs text-[#6c5d69]">Usia Ibu (dari tanggal lahir)<input readOnly value={usia ?? ""} className={inp + " bg-[#faf6f8]"} /></label>
           {Baris("Kehamilan ke- (G)", "gravida", { type: "number", min: 0, max: 20 })}
           {Baris("Jumlah persalinan (P)", "partus", { type: "number", min: 0, max: 20 })}
@@ -161,7 +162,7 @@ export default function ProfilForm({ userId, awal, kel, faskes }) {
 
       {err && <p role="alert" className="rounded-lg bg-[#fde4e4] p-3 text-sm text-[#a4161a]">{err}</p>}
       {ok && <p role="status" className="rounded-lg bg-[#e3f4ea] p-3 text-sm text-[#1f7a4d]">{ok}</p>}
-      <button disabled={busy} className="rounded-lg bg-[#c2185b] px-6 py-3 font-semibold text-white disabled:opacity-50">{busy ? "Menyimpan..." : "Simpan identitas"}</button>
+      <Tombol type="submit" ukuran="besar" busy={busy} teksBusy="Menyimpan...">Simpan identitas</Tombol>
       <p className="text-xs text-[#6c5d69]">NIK, No. JKN, dan alamat adalah data pribadi. Hanya Anda, tenaga kesehatan di faskes Anda, dan rumah sakit yang menerima rujukan Anda yang dapat melihatnya.</p>
     </form>
   );

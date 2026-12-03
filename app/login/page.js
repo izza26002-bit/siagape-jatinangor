@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AuthBingkai, { field } from "@/components/AuthBingkai";
+import { NavLink, Tombol } from "@/components/tombol";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,25 +25,21 @@ export default function LoginPage() {
       setLoading(false);
       return;
     }
-    router.replace("/dashboard"); // middleware mengarahkan ke dasbor sesuai peran
+    router.replace("/dashboard"); // middleware mengarahkan ke dasbor sesuai peran; tombol tetap "Memuat..." sampai pindah
     router.refresh();
   }
 
   return (
-    <main className="mx-auto max-w-sm px-5 py-16">
-      <h1 className="text-2xl font-bold">Masuk ke SiagaPE</h1>
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
-        <input name="email" type="email" required placeholder="Email" autoComplete="email"
-          className="w-full rounded-lg border border-[#d9c9d3] bg-white px-3 py-2" />
-        <input name="password" type="password" required placeholder="Kata sandi" autoComplete="current-password"
-          className="w-full rounded-lg border border-[#d9c9d3] bg-white px-3 py-2" />
-        {error && <p role="alert" className="text-sm text-[#a4161a]">{error}</p>}
-        <button disabled={loading}
-          className="w-full rounded-lg bg-[#c2185b] py-2.5 font-semibold text-white disabled:opacity-50">
-          {loading ? "Memproses..." : "Masuk"}
-        </button>
+    <AuthBingkai judul="Selamat datang, Bunda" sub="Masuk untuk memantau kehamilan dan mendeteksi dini preeklampsia.">
+      <form onSubmit={onSubmit} className="mt-5 space-y-3">
+        <input name="email" type="email" required placeholder="Email" autoComplete="email" className={field} />
+        <input name="password" type="password" required placeholder="Kata sandi" autoComplete="current-password" className={field} />
+        {error && <p role="alert" className="rounded-2xl bg-[#fde4e4] p-3 text-sm text-[#a4161a]">{error}</p>}
+        <Tombol type="submit" busy={loading} teksBusy="Memuat..." ukuran="besar" className="w-full">Masuk</Tombol>
       </form>
-      <p className="mt-4 text-sm">Belum punya akun? <Link href="/register" className="font-semibold text-[#c2185b]">Daftar</Link></p>
-    </main>
+      <p className="mt-5 text-center text-sm text-[#7a6573]">
+        Belum punya akun? <NavLink href="/register" className="font-bold text-[#c2185b]">Daftar sekarang</NavLink>
+      </p>
+    </AuthBingkai>
   );
 }
