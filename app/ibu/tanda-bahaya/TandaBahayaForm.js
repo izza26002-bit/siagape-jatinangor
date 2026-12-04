@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Tombol } from "@/components/tombol";
 
-// Item sesuai kolom "Pemantauan Mingguan" pada Lembar Pemantauan Ibu Hamil, Buku KIA 2024.
 const KIA = [
   ["demam_2_hari", "Demam lebih dari 2 hari"],
   ["sakit_kepala_berat", "Pusing/sakit kepala berat"],
@@ -16,19 +15,20 @@ const KIA = [
   ["sakit_kencing", "Sakit saat kencing, atau keluar keputihan atau gatal di daerah kemaluan"],
   ["diare_berulang", "Diare berulang"],
 ];
-// Tambahan khusus preeklampsia (PNPK dan tanda bahaya KIA); tidak ada pada kolom lembar pemantauan
+
 const PNPK = [
   ["pandangan_kabur", "Pandangan kabur atau berkunang-kunang"],
   ["nyeri_ulu_hati", "Nyeri ulu hati atau perut kanan atas"],
   ["bengkak_mendadak", "Bengkak mendadak di wajah atau tangan"],
 ];
+
 const GAWAT = [
   ["kejang", "Kejang atau pingsan"],
   ["sesak_berat", "Sesak napas berat"],
   ["perdarahan", "Perdarahan dari jalan lahir"],
 ];
+
 const LABEL = Object.fromEntries([...KIA, ...PNPK, ...GAWAT]);
-// Harus sama dengan daftar red flag pada trigger hitung_red_flag() di database
 const MERAH = new Set(["sakit_kepala_berat", "pandangan_kabur", "nyeri_ulu_hati", "bengkak_mendadak", "gerakan_janin_berkurang", "nyeri_perut_hebat", "keluar_cairan", "kejang", "sesak_berat", "perdarahan"]);
 const trimester = (w) => (w <= 12 ? "Trimester I" : w <= 27 ? "Trimester II" : "Trimester III");
 const waNomor = (n) => { const d = (n || "").replace(/\D/g, ""); return d.startsWith("0") ? "62" + d.slice(1) : d; };
@@ -36,27 +36,30 @@ const dariRiwayat = (r) => ({ pilih: Object.fromEntries((r?.gejala_tercentang ||
 
 export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAwal }) {
   const supabase = useMemo(() => createClient(), []);
-  const awal = dariRiwayat(riwayatAwal.find((x) => x.minggu_ke === mingguAwal));
-  const [minggu, setMinggu] = useState(mingguAwal);
+  const awal = dariRiwayat((riwayatAwal || []).find((x) => x.minggu_ke === mingguAwal));
+  const [minggu, setMinggu] = useState(mingguAwal || "");
   const [pilih, setPilih] = useState(awal.pilih);
   const [pk, setPk] = useState(awal.pk);
   const [kelas, setKelas] = useState(awal.kelas);
-  const [riwayat, setRiwayat] = useState(riwayatAwal);
+  const [riwayat, setRiwayat] = useState(riwayatAwal || []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [info, setInfo] = useState("");
 
-  const gerakOK = +minggu > 24; // kolom gerakan bayi diabu-abukan sampai minggu ke-24 pada lembar KIA
+  const gerakOK = +minggu > 24;
   const dipilih = Object.keys(pilih).filter((k) => pilih[k] && (k !== "gerakan_janin_berkurang" || gerakOK));
   const merah = dipilih.some((k) => MERAH.has(k));
-  const periksa = dipilih.length > 0; // KIA: ada kondisi tercentang, segera ke Puskesmas/Rumah Sakit
+  const periksa = dipilih.length > 0;
   const teks = `[PEMANTAUAN KIA] Minggu ke-${minggu || "?"}: ${dipilih.map((k) => LABEL[k]).join("; ")}. Mohon arahan segera.`;
-  const nakesUtama = nakes[0];
+  const nakesUtama = (nakes || [])[0];
 
   function gantiMinggu(v) {
-    setMinggu(v); setInfo("");
+    setMinggu(v);
+    setInfo("");
     const d = dariRiwayat(riwayat.find((x) => x.minggu_ke === +v));
-    setPilih(d.pilih); setPk(d.pk); setKelas(d.kelas);
+    setPilih(d.pilih);
+    setPk(d.pk);
+    setKelas(d.kelas);
   }
 
   async function simpan() {
@@ -66,12 +69,13 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
       .upsert({ pasien_id: pasienId, minggu_ke: +minggu, gejala_tercentang: dipilih, pemeriksaan_kehamilan: pk, kelas_ibu_hamil: kelas }, { onConflict: "pasien_id,minggu_ke" })
       .select().single();
     setBusy(false);
-    if (error) return setErr("Gagal menyimpan: " + error.message + ". Bila ada kondisi yang tercentang, tetap segera periksa ke fasilitas kesehatan.");
+    if (error) return setErr("Gagal menyimpan: " + error.message);
     setRiwayat((r) => [data, ...r.filter((x) => x.minggu_ke !== data.minggu_ke)].sort((a, b) => b.minggu_ke - a.minggu_ke));
     setInfo(data.is_red_flag ? "Tersimpan. Status red flag: AKTIF." : data.perlu_periksa ? "Tersimpan. Ada kondisi yang perlu diperiksakan." : "Tersimpan. Tidak ada kondisi yang perlu diperiksakan minggu ini.");
   }
 
   async function kirimPesan() {
+    if (!nakesUtama) return;
     setBusy(true); setErr("");
     const { error } = await supabase.from("pesan_konsultasi").insert({ penerima_id: nakesUtama.id, isi_pesan: teks });
     setBusy(false);
@@ -79,17 +83,18 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
     if (!error) setInfo(`Pesan dikirim ke ${nakesUtama.nama}.`);
   }
 
-  const Cek = ([k, l], disabled = false) => (
+  const renderCek = ([k, l], disabled = false) => (
     <label key={k} className={`flex items-start gap-3 rounded-lg border border-[#e4dfe8] p-3 ${disabled ? "bg-[#ece8ee] text-[#8b8190]" : "bg-white"}`}>
       <input type="checkbox" className="mt-1 size-5" disabled={disabled} checked={!!pilih[k] && !disabled} onChange={(e) => setPilih((p) => ({ ...p, [k]: e.target.checked }))} />
       <span>{l}{disabled && <em className="ml-1 text-xs">(berlaku setelah minggu ke-24)</em>}</span>
     </label>
   );
-  const AksiDarurat = (darurat) =>
+
+  const renderAksi = (darurat) => (
     <div className="mt-4 flex flex-wrap gap-3">
       {darurat && <a href="tel:112" className="rounded-lg bg-white px-5 py-3 text-lg font-bold text-[#b3141a]">Hubungi 112 (darurat)</a>}
       {nakesUtama?.no_wa && (
-        <a href={`https://wa.me/${waNomor(nakesUtama.no_wa)}?text=${encodeURIComponent(teks)}`} target="_blank" rel="noopener"
+        <a href={`https://wa.me{waNomor(nakesUtama.no_wa)}?text=${encodeURIComponent(teks)}`} target="_blank" rel="noopener noreferrer"
           className="rounded-lg border-2 border-current px-5 py-3 font-bold">WhatsApp {nakesUtama.nama}</a>
       )}
       {nakesUtama && <Tombol type="button" gaya="garis" onClick={kirimPesan} busy={busy} teksBusy="Mengirim...">Kirim kabar lewat aplikasi</Tombol>}
@@ -102,14 +107,14 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
         <div role="alert" aria-live="assertive" className="rounded-2xl bg-[#b3141a] p-5 text-white">
           <p className="text-2xl font-extrabold">TANDA BAHAYA!</p>
           <p className="mt-1 text-lg">Segera ke IGD, rumah sakit, atau puskesmas terdekat sekarang. Jangan menunggu jadwal ANC dan jangan menunggu balasan aplikasi.</p>
-          {AksiDarurat(true)}
+          {renderAksi(true)}
           {!nakesUtama && <p className="mt-3 text-sm">Belum ada tenaga kesehatan yang terhubung dengan faskes Anda. Datanglah langsung ke puskesmas atau IGD.</p>}
         </div>
       ) : periksa && (
         <div role="alert" className="rounded-2xl bg-[#fff1d6] p-5 text-[#7a5200]">
           <p className="text-xl font-bold">Segera periksa ke Puskesmas/Rumah Sakit</p>
           <p className="mt-1">Sesuai Buku KIA, bila Ibu mengalami kondisi yang tercentang, segera periksakan diri ke Puskesmas atau Rumah Sakit.</p>
-          {AksiDarurat(false)}
+          {renderAksi(false)}
         </div>
       )}
 
@@ -126,37 +131,39 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
         </div>
 
         <h2 className="mb-2 mt-5 text-sm font-semibold">Pemantauan mingguan (Buku KIA 2024)</h2>
-        <div className="space-y-2">{KIA.map((it) => Cek(it, it[0] === "gerakan_janin_berkurang" && !gerakOK))}</div>
+        <div className="space-y-2">{KIA.map((it) => renderCek(it, it[0] === "gerakan_janin_berkurang" && !gerakOK))}</div>
 
-        <h2 className="mb-2 mt-5 text-sm font-semibold text-[#a4161a]">Tambahan untuk deteksi preeklampsia (PNPK)</h2>
-        <div className="space-y-2">{PNPK.map((it) => Cek(it))}</div>
+        <h2 className="mb-2 mt-5 text-sm font-semibold">Tanda bahaya preeklampsia (segera periksa)</h2>
+        <div className="space-y-2">{PNPK.map((it) => renderCek(it))}</div>
 
-        <h2 className="mb-2 mt-5 text-sm font-semibold text-[#a4161a]">Gejala gawat lainnya</h2>
-        <div className="space-y-2">{GAWAT.map((it) => Cek(it))}</div>
+        <h2 className="mb-2 mt-5 text-sm font-semibold">Gejala gawat darurat (segera ke IGD)</h2>
+        <div className="space-y-2">{GAWAT.map((it) => renderCek(it))}</div>
 
-        <Tombol type="button" gaya="gelap" ukuran="besar" onClick={simpan} busy={busy} teksBusy="Menyimpan..." className="mt-5">Simpan pantauan minggu ini</Tombol>
-        {err && <p role="alert" className="mt-3 text-sm text-[#a4161a]">{err}</p>}
-        {info && <p className="mt-3 text-sm text-[#1f7a4d]">{info}</p>}
+        {err && <p className="mt-3 text-sm text-[#b3141a]">{err}</p>}
+        {info && <p className="mt-3 rounded-lg bg-[#e3f4ea] p-3 text-sm text-[#1f7a4d]">{info}</p>}
+
+        <div className="mt-5">
+          <Tombol type="button" onClick={simpan} busy={busy} teksBusy="Menyimpan...">Simpan pantauan minggu ini</Tombol>
+        </div>
       </section>
 
       <section className="rounded-xl border border-[#e4dfe8] bg-white p-4">
         <h2 className="font-semibold">Riwayat pantauan</h2>
-        {riwayat.length ? (
-          <ul className="mt-2 space-y-1 text-sm">
+        {riwayat.length === 0 ? (
+          <p className="mt-2 text-sm text-[#6c5d69]">Belum ada catatan pantauan.</p>
+        ) : (
+          <ul className="mt-2 space-y-2 text-sm">
             {riwayat.map((r) => (
-              <li key={r.minggu_ke}>
-                Minggu {r.minggu_ke} ({trimester(r.minggu_ke)}):{" "}
-                {r.is_red_flag ? <b className="text-[#a4161a]">Red flag ({r.gejala_tercentang.map((k) => LABEL[k] || k).join(", ")})</b>
-                  : r.perlu_periksa ? <b className="text-[#7a5200]">Perlu diperiksa ({r.gejala_tercentang.map((k) => LABEL[k] || k).join(", ")})</b>
-                  : <span className="text-[#1f7a4d]">Tidak ada kondisi</span>}
-                {r.pemeriksaan_kehamilan && <span className="ml-2 text-xs text-[#6c5d69]">✓ periksa</span>}
-                {r.kelas_ibu_hamil && <span className="ml-2 text-xs text-[#6c5d69]">✓ kelas ibu hamil</span>}
+              <li key={r.minggu_ke} className="rounded-lg bg-[#faf6f8] p-3">
+                <strong>Minggu {r.minggu_ke}:</strong>{" "}
+                {(r.gejala_tercentang || []).length > 0
+                  ? r.gejala_tercentang.map((k) => LABEL[k] || k).join(", ")
+                  : "Tidak ada tanda bahaya"}
               </li>
             ))}
           </ul>
-        ) : <p className="mt-1 text-sm text-[#6c5d69]">Belum ada pantauan tersimpan.</p>}
+        )}
       </section>
-      <p className="text-xs text-[#6c5d69]">Alat bantu pemantauan, bukan diagnosis. Bila Ibu merasa ada yang tidak beres meski tidak tercentang di sini, tetap segera periksa ke fasilitas kesehatan.</p>
     </div>
   );
 }
