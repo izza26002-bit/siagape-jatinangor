@@ -85,7 +85,7 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
       <span>{l}{disabled && <em className="ml-1 text-xs">(berlaku setelah minggu ke-24)</em>}</span>
     </label>
   );
-  const Tombol = (darurat) => (
+  const AksiDarurat = (darurat) =>
     <div className="mt-4 flex flex-wrap gap-3">
       {darurat && <a href="tel:112" className="rounded-lg bg-white px-5 py-3 text-lg font-bold text-[#b3141a]">Hubungi 112 (darurat)</a>}
       {nakesUtama?.no_wa && (
@@ -102,14 +102,14 @@ export default function TandaBahayaForm({ pasienId, mingguAwal, nakes, riwayatAw
         <div role="alert" aria-live="assertive" className="rounded-2xl bg-[#b3141a] p-5 text-white">
           <p className="text-2xl font-extrabold">TANDA BAHAYA!</p>
           <p className="mt-1 text-lg">Segera ke IGD, rumah sakit, atau puskesmas terdekat sekarang. Jangan menunggu jadwal ANC dan jangan menunggu balasan aplikasi.</p>
-          {Tombol(true)}
+          {AksiDarurat(true)}
           {!nakesUtama && <p className="mt-3 text-sm">Belum ada tenaga kesehatan yang terhubung dengan faskes Anda. Datanglah langsung ke puskesmas atau IGD.</p>}
         </div>
       ) : periksa && (
         <div role="alert" className="rounded-2xl bg-[#fff1d6] p-5 text-[#7a5200]">
           <p className="text-xl font-bold">Segera periksa ke Puskesmas/Rumah Sakit</p>
           <p className="mt-1">Sesuai Buku KIA, bila Ibu mengalami kondisi yang tercentang, segera periksakan diri ke Puskesmas atau Rumah Sakit.</p>
-          {Tombol(false)}
+          {AksiDarurat(false)}
         </div>
       )}
 
