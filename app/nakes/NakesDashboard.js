@@ -97,8 +97,13 @@ export default function NakesDashboard() {
   if (!d) return msg ? <p className="rounded-2xl bg-[#fde4e4] p-3 text-sm text-[#a4161a]">{msg}</p> : <Memuat />;
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2.5">
+    <div className="space-y-4 max-w-6xl mx-auto">
+          <div className="flex justify-end">
+        <NavLink href="/nakes/profil" className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#c2185b] shadow-sm border border-[#f3d3e0]">
+          Edit Profil Nakes ✎
+        </NavLink>
+      </div>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {[["Pasien", rows.length, "bg-white text-[#2d1b26]"], ["Risiko tinggi", hitung.tinggi, "bg-[#fce4ec] text-[#a4161a]"], ["ANC terlambat", hitung.terlambat, "bg-[#fff1d6] text-[#7a5200]"], ["Red flag 14 hari", hitung.flag, "bg-[#ffe3e3] text-[#b3141a]"], ["Belum diskrining", hitung.belum, "bg-[#f4f2f5] text-[#4d4552]"]].map(([l, n, k]) => (
           <div key={l} className={`rounded-3xl p-3 shadow-sm ${k}`}><b className="block text-2xl font-black">{n}</b><span className="text-xs font-bold opacity-80">{l}</span></div>
         ))}
@@ -111,7 +116,7 @@ export default function NakesDashboard() {
       <p className="text-[11px] text-[#9a8794]">Diperbarui otomatis (realtime)</p>
       {msg && <p role="status" className="rounded-2xl bg-[#e3f4ea] p-3 text-sm text-[#1f7a4d]">{msg}</p>}
 
-      <ul className="space-y-3">
+      <ul className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {shown.map((r) => (
           <li key={r.p.id} className="rounded-3xl bg-white p-4 shadow-sm">
             <div className="flex items-start gap-3">
