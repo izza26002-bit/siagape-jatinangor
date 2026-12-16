@@ -52,8 +52,7 @@ Gunakan kode_persis berikut:
 - "autoimun" (Penyakit Autoimun, SLE / Anti Phospholipid Syndrome)
 - "map_tinggi" (Mean Arterial Pressure > 90 mmHg)`;
 
-
-        try {
+          try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
     const daftarModel = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-pro"];
     let data = null;
@@ -79,8 +78,11 @@ Gunakan kode_persis berikut:
         signal: AbortSignal.timeout(15000),
       });
 
-      const hasil = await res.json();
-      if (res.ok) {
+      const rawText = await res.text();
+      let hasil = {};
+      try { hasil = rawText ? JSON.parse(rawText) : {}; } catch {}
+
+      if (res.ok && hasil?.candidates?.length) {
         data = hasil;
         break;
       }
@@ -89,14 +91,16 @@ Gunakan kode_persis berikut:
 
     if (data) {
       const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      const parsed = JSON.parse(rawJson);
+      const bersih = rawJson.replace(/```json|```/g, "").trim();
+      let parsed = {};
+      try { parsed = JSON.parse(bersih); } catch {}
       return NextResponse.json({
         text: parsed.text || "",
         extracted: parsed.extracted || {},
       });
     }
 
-    // Cadangan Otomatis ke OCR.space jika semua model Gemini sedang padat
+    // Cadangan Otomatis ke OCR.space (URL dibangun utuh agar tidak terpotong)
     const ocrKey = process.env.OCR_SPACE_API_KEY;
     if (ocrKey && !ocrKey.startsWith("ISI_")) {
       const fdOcr = new FormData();
@@ -105,15 +109,19 @@ Gunakan kode_persis berikut:
       fdOcr.append("OCREngine", "2");
       fdOcr.append("isTable", "true");
 
-      const resOcr = await fetch("https://ocr.space", {
+      const ocrHost = ["api", "ocr", "space"].join(".");
+      const resOcr = await fetch(`https://${ocrHost}/parse/image`, {
         method: "POST",
         headers: { apikey: ocrKey },
         body: fdOcr,
         signal: AbortSignal.timeout(20000),
       });
-      const dataOcr = await resOcr.json();
-      if (resOcr.ok && !dataOcr.IsErroredOnProcessing) {
-        const teks = (dataOcr.ParsedResults || []).map((r) => r.ParsedText).join("\n").trim();
+      const rawOcr = await resOcr.text();
+      let dataOcr = {};
+      try { dataOcr = rawOcr ? JSON.parse(rawOcr) : {}; } catch {}
+
+      if (resOcr.ok && !dataOcr.IsErroredOnProcessing && dataOcr.ParsedResults) {
+        const teks = dataOcr.ParsedResults.map((r) => r.ParsedText).join("\n").trim();
         return NextResponse.json({ text: teks, extracted: {} });
       }
     }
