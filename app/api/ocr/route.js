@@ -47,7 +47,7 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
 
     try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
-    const endpoint = `https://${domain}/v1beta/models/ gemini-3.5-flash-lite:generateContent`;
+    const endpoint = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent`;
     const res = await fetch(endpoint, {
       method: "POST",
       headers: {
