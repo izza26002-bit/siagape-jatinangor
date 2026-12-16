@@ -45,29 +45,41 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
 - "usia_35" (Usia >= 35 Tahun)
 - "map_tinggi" (MAP >= 90 mmHg)`;
 
-    try {
+      try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
-    const endpoint = `https://${domain}/v1beta/models/gemini-3.5-flash-lite:generateContent`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: file.type, data: base64Data } }
-          ]
-        }],
-        generationConfig: { responseMimeType: "application/json" }
-      }),
-      signal: AbortSignal.timeout(25000),
-    });
+    const daftarModel = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    let data = null;
+    let pesanError = "Layanan AI Vision sedang sibuk.";
 
-    const data = await res.json();
-    if (!res.ok) return fail(data?.error?.message || "Gagal memproses gambar.", 502);
+    for (const model of daftarModel) {
+      const endpoint = `https://${domain}/v1beta/models/${model}:generateContent`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: file.type, data: base64Data } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        }),
+        signal: AbortSignal.timeout(20000),
+      });
+
+      const hasil = await res.json();
+      if (res.ok) {
+        data = hasil;
+        break;
+      }
+      pesanError = hasil?.error?.message || pesanError;
+    }
+
+    if (!data) return fail(pesanError, 502);
 
     const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
     const parsed = JSON.parse(rawJson);
