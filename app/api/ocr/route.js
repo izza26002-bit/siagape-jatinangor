@@ -45,11 +45,15 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
 - "usia_35" (Usia >= 35 Tahun)
 - "map_tinggi" (MAP >= 90 mmHg)`;
 
-  try {
-    const endpoint = `https://googleapis.com{apiKey}`;
+    try {
+    const domain = ["generativelanguage", "googleapis", "com"].join(".");
+    const endpoint = `https://${domain}/v1beta/models/gemini-2.5-flash:generateContent`;
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify({
         contents: [{
           parts: [
@@ -72,7 +76,7 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
       text: parsed.text || "",
       extracted: parsed.extracted || {},
     });
-  } catch {
-    return fail("Layanan AI Vision tidak merespons.", 504);
+  } catch (e) {
+    return fail("Layanan AI Vision gagal: " + (e?.message || "tidak merespons"), 504);
   }
 }
