@@ -45,9 +45,9 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
 - "usia_35" (Usia >= 35 Tahun)
 - "map_tinggi" (MAP >= 90 mmHg)`;
 
-      try {
+        try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
-    const daftarModel = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+    const daftarModel = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-pro"];
     let data = null;
     let pesanError = "Layanan AI Vision sedang sibuk.";
 
@@ -68,7 +68,7 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
           }],
           generationConfig: { responseMimeType: "application/json" }
         }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(15000),
       });
 
       const hasil = await res.json();
@@ -79,15 +79,38 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
       pesanError = hasil?.error?.message || pesanError;
     }
 
-    if (!data) return fail(pesanError, 502);
+    if (data) {
+      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      const parsed = JSON.parse(rawJson);
+      return NextResponse.json({
+        text: parsed.text || "",
+        extracted: parsed.extracted || {},
+      });
+    }
 
-    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-    const parsed = JSON.parse(rawJson);
+    // Cadangan Otomatis ke OCR.space jika semua model Gemini sedang padat
+    const ocrKey = process.env.OCR_SPACE_API_KEY;
+    if (ocrKey && !ocrKey.startsWith("ISI_")) {
+      const fdOcr = new FormData();
+      fdOcr.append("base64Image", `data:${file.type};base64,${base64Data}`);
+      fdOcr.append("language", "eng");
+      fdOcr.append("OCREngine", "2");
+      fdOcr.append("isTable", "true");
 
-    return NextResponse.json({
-      text: parsed.text || "",
-      extracted: parsed.extracted || {},
-    });
+      const resOcr = await fetch("https://ocr.space", {
+        method: "POST",
+        headers: { apikey: ocrKey },
+        body: fdOcr,
+        signal: AbortSignal.timeout(20000),
+      });
+      const dataOcr = await resOcr.json();
+      if (resOcr.ok && !dataOcr.IsErroredOnProcessing) {
+        const teks = (dataOcr.ParsedResults || []).map((r) => r.ParsedText).join("\n").trim();
+        return NextResponse.json({ text: teks, extracted: {} });
+      }
+    }
+
+    return fail(pesanError + " (Coba klik Ekstrak Data beberapa saat lagi).", 503);
   } catch (e) {
     return fail("Layanan AI Vision gagal: " + (e?.message || "tidak merespons"), 504);
   }
