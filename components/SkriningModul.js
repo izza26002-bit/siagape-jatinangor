@@ -74,7 +74,7 @@ export default function SkriningModul({ pasienId, awal, mode, kembali, namaSaya 
     setD((x) => ({ ...x, gw: Math.max(0, Math.floor((new Date(d.tanggal) - new Date(d.hpht)) / (7 * 864e5))) }));
   }
 
-  async function ekstrak() {
+    async function ekstrak() {
     if (!file) return setErr("Pilih foto halaman Buku KIA terlebih dahulu.");
     setBusy(true, "ekstrak"); setErr(""); setSaved(null);
     try {
@@ -83,10 +83,49 @@ export default function SkriningModul({ pasienId, awal, mode, kembali, namaSaya 
       const res = await fetch("/api/ocr", { method: "POST", body: fd });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "OCR gagal");
+
       const p = parseOCR(j.text);
+      const ex = j.extracted || {};
       setOcrText(j.text); setSumber("ocr");
-      setD((x) => ({ ...x, sys: p.sys ?? x.sys, dia: p.dia ?? x.dia, tb: p.tinggi ?? x.tb, berat: p.berat ?? x.berat }));
-      setNotice(Object.keys(p).length ? "Teks terbaca. Periksa angka yang terisi dan lengkapi sisanya (OCR tidak membaca kotak centang)." : "Teks terbaca, tetapi tidak ada angka yang dikenali. Isi manual.");
+
+      // Petakan kode risiko terdeteksi ke kunci checkbox TINGGI_ITEMS & SEDANG_ITEMS
+      const ftBaru = { ...d.ft };
+      const fsBaru = { ...d.fs };
+      const daftarTerdeteksi = ex.kriteriaTerdeteksi || [];
+
+      for (const item of daftarTerdeteksi) {
+        const cocokTinggi = TINGGI_ITEMS.find(([k, l]) =>
+          k.includes(item.kode) || l.toLowerCase().includes(item.label.toLowerCase())
+        );
+        if (cocokTinggi) ftBaru[cocokTinggi[0]] = true;
+
+        const cocokSedang = SEDANG_ITEMS.find(([k, l]) =>
+          k.includes(item.kode) || l.toLowerCase().includes(item.label.toLowerCase())
+        );
+        if (cocokSedang) fsBaru[cocokSedang[0]] = true;
+      }
+
+      setD((x) => ({
+        ...x,
+        sys: ex.sbp ?? p.sys ?? x.sys,
+        dia: ex.dbp ?? p.dia ?? x.dia,
+        tb: p.tinggi ?? x.tb,
+        berat: ex.beratBadan ?? p.berat ?? x.berat,
+        protein: ex.proteinuria ?? x.protein,
+        ft: ftBaru,
+        fs: fsBaru,
+        janin: daftarTerdeteksi.some((k) => k.kode === "gemeli") ? "multipel" : x.janin,
+      }));
+
+      const infoTambahan = [];
+      if (ex.proteinuria) infoTambahan.push(`Proteinuria (${ex.proteinuria})`);
+      if (daftarTerdeteksi.length) infoTambahan.push(`${daftarTerdeteksi.length} kriteria risiko tercentang`);
+
+      setNotice(
+        Object.keys(p).length || infoTambahan.length
+          ? `Teks terbaca${infoTambahan.length ? ` (${infoTambahan.join(", ")})` : ""}. Mohon periksa kembali angka dan centang sebelum menyimpan.`
+          : "Teks terbaca, tetapi tidak ada angka atau centang yang dikenali. Silakan isi manual."
+      );
     } catch (e) {
       setSumber("contoh"); setOcrText("");
       setD((x) => ({ ...x, sys: SAMPLE.sys, dia: SAMPLE.dia, tb: SAMPLE.tinggi, berat: SAMPLE.berat, usia: SAMPLE.usia, partus: SAMPLE.partus }));
@@ -210,7 +249,7 @@ export default function SkriningModul({ pasienId, awal, mode, kembali, namaSaya 
             ))}
           </div>
           {tab === "A" && (
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="mt-3 grid-cols-2 lg:grid-cols-3 gap-3">
               <label className="text-xs text-[#6c5d69]">Protein urin (dipstik)<select value={d.protein} onChange={set("protein")} className={inp}><option value="">-</option>{DIPSTIK.map((x) => <option key={x}>{x}</option>)}</select></label>
               {Num("hb", "Hemoglobin (g/dL)")}{Num("trombosit", "Trombosit (/µL), alert < 100.000")}{Num("gula", "Gula darah puasa/sewaktu (mg/dL)")}
             </div>
