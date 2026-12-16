@@ -22,7 +22,7 @@ export async function POST(request) {
 
   const base64Data = Buffer.from(await file.arrayBuffer()).toString("base64");
 
-  const prompt = `Analisis foto lembar Buku KIA (Kesehatan Ibu dan Anak) ini dan ekstrak data pemeriksaan ke dalam format JSON murni tanpa markdown:
+    const prompt = `Analisis foto lembar "Skrining Preeklampsia" Buku KIA ini dan ekstrak data ke dalam format JSON murni tanpa markdown:
 {
   "text": "ringkasan teks terbaca di foto",
   "extracted": {
@@ -31,19 +31,27 @@ export async function POST(request) {
     "beratBadan": angka berat badan dalam kg atau null,
     "proteinuria": "+1" atau "+2" atau "+3" atau null,
     "kriteriaTerdeteksi": [
-      { "kode": "kode_risiko", "label": "Nama Risiko" }
+      { "kode": "kode_persis", "label": "Nama Kriteria" }
     ]
   }
 }
-Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/x/Ya) pada gambar:
-- "riwayat_pe" (Riwayat Preeklampsia)
-- "hipertensi_kronis" (Hipertensi Kronis)
-- "diabetes" (Diabetes Melitus)
-- "gemeli" (Kehamilan Kembar / Gemeli)
-- "primigravida" (Primigravida / Hamil Pertama)
-- "obesitas" (Obesitas / IMT > 30)
-- "usia_35" (Usia >= 35 Tahun)
-- "map_tinggi" (MAP >= 90 mmHg)`;
+PENTING: Periksa kolom "Risiko Sedang" dan "Risiko Tinggi" di sebelah kanan setiap baris tabel. Masukkan ke "kriteriaTerdeteksi" HANYA JIKA kotak kolom di sebelah kanan baris tersebut benar-benar diberi tanda centang (✓), silang (x), atau tulisan tangan. Abaikan simbol ✓ pada teks catatan kaki di bagian paling bawah halaman.
+Gunakan kode_persis berikut:
+- "pasangan_baru" (Multipara Dengan Kehamilan oleh Pasangan Baru)
+- "art" (Kehamilan dengan Teknologi Reproduksi Berbantu: Bayi Tabung, Obat Induksi Ovulasi)
+- "usia_35" (Umur >= 35 Tahun)
+- "nulipara" (Nulipara)
+- "jarak_10_tahun" (Multipara yang Jarak Kehamilan Sebelumnya > 10 Tahun)
+- "riwayat_keluarga" (Riwayat Preeklampsia pada Ibu atau Saudara Perempuan)
+- "obesitas" (Obesitas Sebelum Hamil IMT > 30 kg/m2)
+- "riwayat_pe" (Multipara Dengan Riwayat Preeklampsia Sebelumnya)
+- "multipel" (Kehamilan Multipel)
+- "dm_pregestasional" (Diabetes dalam Kehamilan)
+- "hipertensi_kronis" (Hipertensi Kronik)
+- "ginjal_kronis" (Penyakit Ginjal)
+- "autoimun" (Penyakit Autoimun, SLE / Anti Phospholipid Syndrome)
+- "map_tinggi" (Mean Arterial Pressure > 90 mmHg)`;
+
 
         try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
