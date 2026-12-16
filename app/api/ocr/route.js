@@ -47,7 +47,7 @@ Gunakan kode risiko berikut HANYA JIKA kotak/kolomnya terlihat dicentang (✓/v/
 
       try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
-    const daftarModel = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    const daftarModel = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     let data = null;
     let pesanError = "Layanan AI Vision sedang sibuk.";
 
