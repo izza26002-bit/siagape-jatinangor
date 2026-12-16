@@ -63,7 +63,12 @@ export default function RSDashboard() {
   const shown = rows.filter((r) => tab === "semua" || r.status_rs === tab);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-w-6xl mx-auto">
+          <div className="flex justify-end">
+        <NavLink href="/rs/profil" className="rounded-full bg-white px-4 py-1.5 text-xs font-bold text-[#c2185b] shadow-sm border border-[#f3d3e0]">
+          Edit Profil RS ✎
+        </NavLink>
+      </div>
       {baru && <p role="status" className="sp-masuk rounded-2xl bg-[#fff1d6] p-3 text-sm font-bold text-[#7a5200]">Rujukan baru masuk. <button className="underline" onClick={() => setBaru(false)}>Tutup</button></p>}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 text-xs font-bold [scrollbar-width:none]">
         {[["semua", "Semua"], ...Object.entries(STATUS_RS).map(([k, v]) => [k, v[0]])].map(([k, l]) => (
@@ -75,6 +80,7 @@ export default function RSDashboard() {
       <p className="text-[11px] text-[#9a8794]">Diperbarui otomatis (realtime)</p>
       {msg && <p role="status" className="rounded-2xl bg-[#e3f4ea] p-3 text-sm text-[#1f7a4d]">{msg}</p>}
 
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {shown.map((r) => {
         const s = skr[r.pasien?.id], e = edit[r.id] || {};
         const status = e.status ?? r.status_rs;
@@ -111,6 +117,7 @@ export default function RSDashboard() {
           </article>
         );
       })}
+</div>
       {!shown.length && <p className="rounded-3xl bg-white p-6 text-center text-[#6c5d69]">Tidak ada rujukan.</p>}
     </div>
   );
