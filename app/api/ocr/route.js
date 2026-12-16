@@ -120,14 +120,15 @@ Gunakan kode_persis:
           responseMimeType: "application/json",
           thinkingConfig: { thinkingLevel: "MINIMAL" },
         },
-      },
+      },    
       {
-        model: "gemini-2.5-flash-lite",
+        model: "gemini-3.8-flash",
         genConfig: {
           responseMimeType: "application/json",
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: "MINIMAL" },
         },
       },
+
     ];
 
     let data = null;
