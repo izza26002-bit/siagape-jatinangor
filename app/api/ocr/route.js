@@ -111,14 +111,30 @@ Gunakan kode_persis:
 - "ginjal_kronis" (Penyakit Ginjal)
 - "autoimun" (Penyakit Autoimun, SLE / Anti Phospholipid Syndrome)`;
 
-  try {
+   try {
     const domain = ["generativelanguage", "googleapis", "com"].join(".");
-    const daftarModel = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-pro"];
-    let data = null;
-    let pesanError = "Layanan AI Vision sedang sibuk.";
+    const kandidat = [
+      {
+        model: "gemini-3.5-flash-lite",
+        genConfig: {
+          responseMimeType: "application/json",
+          thinkingConfig: { thinkingLevel: "MINIMAL" },
+        },
+      },
+      {
+        model: "gemini-2.5-flash-lite",
+        genConfig: {
+          responseMimeType: "application/json",
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      },
+    ];
 
-    for (const model of daftarModel) {
-      const endpoint = `https://${domain}/v1beta/models/${model}:generateContent`;
+    let data = null;
+    let pesanError = "Server AI Vision sedang padat.";
+
+    for (const k of kandidat) {
+      const endpoint = `https://${domain}/v1beta/models/${k.model}:generateContent`;
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
@@ -129,12 +145,12 @@ Gunakan kode_persis:
           contents: [{
             parts: [
               { text: prompt },
-              { inline_data: { mime_type: file.type, data: base64Data } }
-            ]
+              { inline_data: { mime_type: file.type, data: base64Data } },
+            ],
           }],
-          generationConfig: { responseMimeType: "application/json" }
+          generationConfig: k.genConfig,
         }),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(22000),
       });
 
       const rawText = await res.text();
@@ -148,48 +164,19 @@ Gunakan kode_persis:
       pesanError = hasil?.error?.message || pesanError;
     }
 
-    if (data) {
-      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      const bersih = rawJson.replace(/```json|```/g, "").trim();
-      let parsed = {};
-      try { parsed = JSON.parse(bersih); } catch {}
-      return NextResponse.json({
-        text: parsed.text || "",
-        extracted: parsed.extracted || {},
-      });
-    }
+    if (!data) return fail(pesanError, 503);
 
-    // Cadangan Otomatis ke OCR.space + Ekstraksi Teks & Centang
-    const ocrKey = process.env.OCR_SPACE_API_KEY;
-    if (ocrKey && !ocrKey.startsWith("ISI_")) {
-      const fdOcr = new FormData();
-      fdOcr.append("base64Image", `data:${file.type};base64,${base64Data}`);
-      fdOcr.append("language", "eng");
-      fdOcr.append("OCREngine", "2");
-      fdOcr.append("isTable", "true");
+    const rawJson = data.candidates[0]?.content?.parts?.[0]?.text || "{}";
+    const bersih = rawJson.replace(/```json|```/g, "").trim();
+    let parsed = {};
+    try { parsed = JSON.parse(bersih); } catch {}
 
-      const ocrHost = ["api", "ocr", "space"].join(".");
-      const resOcr = await fetch(`https://${ocrHost}/parse/image`, {
-        method: "POST",
-        headers: { apikey: ocrKey },
-        body: fdOcr,
-        signal: AbortSignal.timeout(20000),
-      });
-      const rawOcr = await resOcr.text();
-      let dataOcr = {};
-      try { dataOcr = rawOcr ? JSON.parse(rawOcr) : {}; } catch {}
-
-      if (resOcr.ok && !dataOcr.IsErroredOnProcessing && dataOcr.ParsedResults) {
-        const teks = dataOcr.ParsedResults.map((r) => r.ParsedText).join("\n").trim();
-        return NextResponse.json({
-          text: teks,
-          extracted: ekstrakCadanganTeks(teks),
-        });
-      }
-    }
-
-    return fail(pesanError + " (Coba klik Ekstrak Data beberapa saat lagi).", 503);
+    return NextResponse.json({
+      text: parsed.text || "",
+      extracted: parsed.extracted || {},
+    });
   } catch (e) {
-    return fail("Layanan AI Vision gagal: " + (e?.message || "tidak merespons"), 504);
+    return fail("Koneksi lambat: " + (e?.message || "timeout"), 504);
   }
 }
+
