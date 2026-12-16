@@ -88,21 +88,22 @@ export default function SkriningModul({ pasienId, awal, mode, kembali, namaSaya 
       const ex = j.extracted || {};
       setOcrText(j.text); setSumber("ocr");
 
-      // Petakan kode risiko terdeteksi ke kunci checkbox TINGGI_ITEMS & SEDANG_ITEMS
+        // Petakan kode risiko terdeteksi ke kunci checkbox TINGGI_ITEMS, SEDANG_ITEMS, & dropdown
       const ftBaru = { ...d.ft };
       const fsBaru = { ...d.fs };
       const daftarTerdeteksi = ex.kriteriaTerdeteksi || [];
+      let konsepsiBaru = d.konsepsi;
+      let janinBaru = d.janin;
+      let partusBaru = d.partus;
+      let usiaBaru = d.usia;
 
       for (const item of daftarTerdeteksi) {
-        const cocokTinggi = TINGGI_ITEMS.find(([k, l]) =>
-          k.includes(item.kode) || l.toLowerCase().includes(item.label.toLowerCase())
-        );
-        if (cocokTinggi) ftBaru[cocokTinggi[0]] = true;
-
-        const cocokSedang = SEDANG_ITEMS.find(([k, l]) =>
-          k.includes(item.kode) || l.toLowerCase().includes(item.label.toLowerCase())
-        );
-        if (cocokSedang) fsBaru[cocokSedang[0]] = true;
+        if (TINGGI_ITEMS.some(([k]) => k === item.kode)) ftBaru[item.kode] = true;
+        if (SEDANG_ITEMS.some(([k]) => k === item.kode)) fsBaru[item.kode] = true;
+        if (item.kode === "art") konsepsiBaru = "art";
+        if (item.kode === "multipel") janinBaru = "multipel";
+        if (item.kode === "nulipara" && partusBaru === "") partusBaru = "0";
+        if (item.kode === "usia_35" && usiaBaru === "") usiaBaru = "35";
       }
 
       setD((x) => ({
@@ -114,18 +115,24 @@ export default function SkriningModul({ pasienId, awal, mode, kembali, namaSaya 
         protein: ex.proteinuria ?? x.protein,
         ft: ftBaru,
         fs: fsBaru,
-        janin: daftarTerdeteksi.some((k) => k.kode === "gemeli") ? "multipel" : x.janin,
+        konsepsi: konsepsiBaru,
+        janin: janinBaru,
+        partus: partusBaru,
+        usia: usiaBaru,
       }));
 
       const infoTambahan = [];
-      if (ex.proteinuria) infoTambahan.push(`Proteinuria (${ex.proteinuria})`);
-      if (daftarTerdeteksi.length) infoTambahan.push(`${daftarTerdeteksi.length} kriteria risiko tercentang`);
+      if (ex.proteinuria) infoTambahan.push(`Proteinuria ${ex.proteinuria}`);
+      if (daftarTerdeteksi.length) {
+        infoTambahan.push(`Tercentang: ${daftarTerdeteksi.map((k) => k.label).join(", ")}`);
+      }
 
       setNotice(
         Object.keys(p).length || infoTambahan.length
-          ? `Teks terbaca${infoTambahan.length ? ` (${infoTambahan.join(", ")})` : ""}. Mohon periksa kembali angka dan centang sebelum menyimpan.`
-          : "Teks terbaca, tetapi tidak ada angka atau centang yang dikenali. Silakan isi manual."
+          ? `Teks terbaca${infoTambahan.length ? ` (${infoTambahan.join(" | ")})` : ""}. Periksa kembali angka dan centang, lalu klik "Simpan skrining" di bawah.`
+          : "Teks terbaca, tetapi belum ada kotak yang dicentang pada lembar foto. Silakan centang manual lalu simpan."
       );
+
     } catch (e) {
       setSumber("contoh"); setOcrText("");
       setD((x) => ({ ...x, sys: SAMPLE.sys, dia: SAMPLE.dia, tb: SAMPLE.tinggi, berat: SAMPLE.berat, usia: SAMPLE.usia, partus: SAMPLE.partus }));
